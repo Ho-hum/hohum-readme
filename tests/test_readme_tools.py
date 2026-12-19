@@ -306,6 +306,24 @@ class TestReadmeTools(unittest.TestCase):
         p_fail = subprocess.run([sys.executable, script, str(root)], capture_output=True, text=True)
         self.assertEqual(p_fail.returncode, 1)
 
+    def test_mermaid_long_label_advisory(self) -> None:
+        root = self._make_repo(
+            {
+                "README.md": (
+                    "# Mermaid Clip Check\n\n"
+                    "```mermaid\n"
+                    "flowchart TD\n"
+                    '    A["Human<br/>Sign-off &amp; Gates"] --> B["Checker (Cross-Model Review)"]\n'
+                    "```\n"
+                )
+            }
+        )
+        res = lint_readme.run_lint(root)
+        self.assertTrue(res["ok"])
+        long_labels = [f for f in res["findings"] if f["rule"] == "mermaid-long-label"]
+        self.assertEqual(len(long_labels), 1, long_labels)
+        self.assertIn("Cross-Model Review", long_labels[0]["message"])
+
     def test_inventory_is_readonly_and_classifies_archetype(self) -> None:
         root = self._make_repo(
             {

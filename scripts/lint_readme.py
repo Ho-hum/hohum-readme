@@ -73,6 +73,7 @@ KNOWN_RULES = frozenset(
         "hardcoded-count",
         "wall-of-text",
         "mermaid-hardcoded-theme",
+        "mermaid-long-label",
         "long-readme",
         "bilingual-structure-diff",
     }
@@ -161,6 +162,17 @@ HARDCODED_COUNT_RE = re.compile(
 )
 
 MERMAID_THEME_RE = re.compile(r"%%\{\s*init\s*:[^}]*['\"]theme['\"]\s*:", re.IGNORECASE)
+MERMAID_QUOTED_LABEL_RE = re.compile(r'\[\s*"([^"]+)"\s*\]|\(\s*"([^"]+)"\s*\)|\{\s*"([^"]+)"\s*\}')
+
+
+def _visual_width(text: str) -> int:
+    """Approximate monospace visual width (ASCII=1, CJK/wide=2) after decoding simple HTML entities."""
+    s = text.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ")
+    s = re.sub(r"<[^>]+>", "", s)
+    width = 0
+    for ch in s:
+        width += 2 if ord(ch) > 0x7F else 1
+    return width
 
 # Explicit package script invocation (only unambiguous `run <script>` forms avoid false positives on `yarn add`, `pnpm install`, etc.)
 EXPLICIT_PKG_RUN_RE = re.compile(
@@ -742,14 +754,28 @@ def lint_single_readme(
                 f"Fenced code block at line {fence.start_line} has no language identifier (use `text` if plain output).",
                 f"nolang:{fence.start_line}",
             )
-        if fence.lang == "mermaid" and MERMAID_THEME_RE.search(fence.content):
-            add(
-                fence.start_line,
-                "advisory",
-                "mermaid-hardcoded-theme",
-                "Mermaid diagram hardcodes a theme; omit theme init so GitHub adapts to light/dark mode automatically.",
-                f"mermaid-theme:{fence.start_line}",
-            )
+        if fence.lang == "mermaid":
+            if MERMAID_THEME_RE.search(fence.content):
+                add(
+                    fence.start_line,
+                    "advisory",
+                    "mermaid-hardcoded-theme",
+                    "Mermaid diagram hardcodes a theme; omit theme init so GitHub adapts to light/dark mode automatically.",
+                    f"mermaid-theme:{fence.start_line}",
+                )
+            for rel_off, mline in enumerate(fence.content.splitlines(), start=1):
+                for lm in MERMAID_QUOTED_LABEL_RE.finditer(mline):
+                    raw_label = lm.group(1) or lm.group(2) or lm.group(3) or ""
+                    for seg in re.split(r"<br\s*/?>|\\n", raw_label, flags=re.IGNORECASE):
+                        w = _visual_width(seg.strip())
+                        if w > 18:
+                            add(
+                                fence.start_line + rel_off,
+                                "advisory",
+                                "mermaid-long-label",
+                                f"Mermaid label line `{seg.strip()}` (width {w} > 18) may clip on GitHub; split with `<br/>` or shorten.",
+                                f"mermaid-label:{seg.strip()[:24]}",
+                            )
         if fence.lang in ("bash", "sh", "zsh", "shell", "powershell", "pwsh", "cmd", "console"):
             has_cd = bool(CD_CMD_RE.search(fence.content))
             for rel_off, cmd_line in enumerate(fence.content.splitlines(), start=1):

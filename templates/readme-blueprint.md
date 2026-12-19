@@ -105,9 +105,9 @@ Insert right below the 1-liner (concise Mermaid diagram without hardcoded theme)
 ````markdown
 ```mermaid
 flowchart LR
-    A["Stage 1: Fact Inventory"] --> B["Stage 2: Structure & Draft"]
-    B --> C["Stage 3: Deterministic Gate"]
-    C --> D["Stage 4: Human Review"]
+    A["Stage 1<br/>Inventory"] --> B["Stage 2<br/>Draft &amp; Sync"]
+    B --> C["Stage 3<br/>Lint Gate"]
+    C --> D["Stage 4<br/>Visual Check"]
 ```
 ````
 

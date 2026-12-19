@@ -36,8 +36,12 @@ GitHub readers frequently use dark mode. Transparent images with dark strokes or
 
 ### 2.2 Native Mermaid Diagrams
 - Keep diagrams readable at a glance (`<= 8` nodes, short labels).
+- **Prevent GitHub `<foreignObject>` text clipping (verified pitfall)**: GitHub renders Mermaid labels inside fixed-width SVG `<foreignObject>` boxes where system/CJK fonts often render wider than Mermaid's metrics, clipping the right 20–30% of long single-line labels.
+  - Break multi-part labels across 2 short lines with `<br/>` (e.g., `A["Stage 0<br/>Inventory"]` / `A["阶段 0<br/>事实盘点"]`).
+  - Keep each line `<= 16` ASCII chars or `<= 6–7` CJK chars (avoid cramming parenthetical descriptions onto one line).
+  - Escape `&` as `&amp;` inside HTML-enabled labels.
 - **Never hardcode `%%{init: {'theme': ...}}%%`** — leaving theme unspecified lets GitHub automatically render readable colors in both light and dark modes.
-- Quote node labels containing parentheses, colons, or brackets: `A["Verify Facts (Read-Only)"]`.
+- Quote node labels containing parentheses, colons, or brackets: `A["Verify Facts<br/>Read-Only"]`.
 - Pair complex diagrams with a 1–2 line plain-text summary underneath for accessibility.
 
 ### 2.3 GitHub Alerts (Callouts)

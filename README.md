@@ -9,10 +9,10 @@ An AI agent skill and zero-dependency Python 3.11+ toolkit for engineering clear
 
 ```mermaid
 flowchart LR
-    A["Stage 0: Read-Only Inventory"] --> B["Stage 1: Archetype Funnel"]
-    B --> C["Stage 2-3: Draft & Bilingual Sync"]
-    C --> D["Stage 4: Deterministic Lint Gate"]
-    D --> E["Human Light/Dark Visual Check"]
+    A["Stage 0<br/>Inventory"] --> B["Stage 1<br/>Archetype"]
+    B --> C["Stage 2-3<br/>Draft &amp; Sync"]
+    C --> D["Stage 4<br/>Lint Gate"]
+    D --> E["Human<br/>Visual Check"]
 ```
 
 Scripts verify facts; the agent owns semantics and structure; the human verifies final visual presentation.
