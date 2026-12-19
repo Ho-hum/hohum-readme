@@ -1,0 +1,73 @@
+# GitHub Actions CI template for hohum-readme
+#
+# Choose ONE deterministic script source before enabling:
+#   Option 1 (Recommended): Vendor scripts/_common.py and scripts/lint_readme.py
+#                           into your repo at scripts/readme-lint/ (zero external fetch).
+#   Option 2: Check out hohum-readme pinned to an immutable 40-char commit SHA below.
+
+name: README Quality Gate
+
+on:
+  pull_request:
+    paths:
+      - "README*.md"
+      - "docs/**/*.md"
+      - "package.json"
+      - ".readme-lint-baseline.json"
+  push:
+    branches: ["main"]
+    paths:
+      - "README*.md"
+      - "package.json"
+  schedule:
+    # Weekly external URL check (never blocks PR merges on transient third-party outages)
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  readme-lint:
+    name: Local Integrity & Fact Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11+
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # --- Option 2 (uncomment & pin SHA if NOT vendoring scripts locally) ---
+      # - name: Checkout pinned hohum-readme linter
+      #   uses: actions/checkout@v4
+      #   with:
+      #     repository: Ho-hum/hohum-readme
+      #     ref: REPLACE_WITH_40_CHAR_COMMIT_SHA
+      #     path: .ci-tools/hohum-readme
+
+      - name: Run deterministic README lint
+        run: |
+          LINT_SCRIPT="scripts/readme-lint/lint_readme.py"
+          # For Option 2, point LINT_SCRIPT to ".ci-tools/hohum-readme/scripts/lint_readme.py"
+          if [ -f ".readme-lint-baseline.json" ]; then
+            python "$LINT_SCRIPT" . --baseline .readme-lint-baseline.json
+          else
+            python "$LINT_SCRIPT" .
+          fi
+
+  external-links:
+    name: Scheduled External URL Check
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target repository
+        uses: actions/checkout@v4
+
+      - name: Check external links with lychee
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --verbose --no-progress --exclude-all-private "README*.md"
+          fail: true
