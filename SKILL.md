@@ -63,7 +63,8 @@ Match the repository to one primary archetype (details in [writing-and-gfm-guide
 
 ### Stage 2: Draft with Diátaxis Boundaries & Visual Clarity
 - **Front door, not full manual**: Keep the main trunk crisp and scannable (typically `80–160` lines). Move deep architecture, full directory trees (> 15 lines), full env-var matrices, and threat limits into `<details><summary>` or dedicated `docs/ARCHITECTURE.md` / `AGENTS.md` / `CONTRIBUTING.md`.
-- **Visual proof matched to project type**: Do not force decorative hero banners or arbitrary line caps. When adding images, verify dark/light mode legibility (`<picture>` when needed) and keep static images `<= 500 KiB` (animated `<= 3 MiB`).
+- **Visual proof matched to project type**: Do not force decorative hero banners or arbitrary line caps. Choose the right visual format: real screenshots for apps, short two-line **Mermaid** for simple 3–5 step flows, or **1–2 restrained explanatory pure SVGs** (never decorative section banners) for multi-branch topologies, layered boundaries, or before/after explanations. Verify dark/light mode legibility (single dual-safe framed SVG card or `<picture>`) and keep static images `<= 500 KiB` (animated `<= 3 MiB`).
+- **Dual-theme SVG preview before commit**: After creating or editing explanatory SVGs, generate a local Light (`#ffffff`) / Dark (`#0d1117`) / Mobile (`375px`) preview with `python ./scripts/preview_svg.py <svg_or_dir> --out <preview.html>` and visually inspect it before delivery.
 - **Publishing target awareness**: If the repo publishes to **npm** or **PyPI**, use stable absolute image/doc URLs (tag/commit pinned) instead of relative links that break outside GitHub.
 - **Security & privacy hygiene**: Use obviously fictional credentials (`replace-with-...`), never leak machine-local paths (`C:\Users\...`, `E:\...`, `/Users/...`), private LAN IPs, or sensitive data in screenshots.
 

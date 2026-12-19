@@ -27,6 +27,7 @@ import hashlib
 import json
 import re
 import sys
+import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -54,6 +55,8 @@ KNOWN_RULES = frozenset(
         "bilingual-missing-pair",
         "bilingual-missing-switcher",
         "unclosed-fence",
+        "svg-invalid-xml",
+        "svg-unsafe-content",
         # warning
         "h1-count",
         "heading-skip",
@@ -66,6 +69,9 @@ KNOWN_RULES = frozenset(
         "invalid-disable-directive",
         "unused-disable-directive",
         "bilingual-fact-drift",
+        "svg-missing-viewbox",
+        "svg-embedded-raster-large",
+        "svg-external-font",
         # advisory
         "heading-emoji",
         "badge-fatigue",
@@ -163,6 +169,98 @@ HARDCODED_COUNT_RE = re.compile(
 
 MERMAID_THEME_RE = re.compile(r"%%\{\s*init\s*:[^}]*['\"]theme['\"]\s*:", re.IGNORECASE)
 MERMAID_QUOTED_LABEL_RE = re.compile(r'\[\s*"([^"]+)"\s*\]|\(\s*"([^"]+)"\s*\)|\{\s*"([^"]+)"\s*\}')
+SVG_DATA_URI_RE = re.compile(r"data:image/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+", re.IGNORECASE)
+SVG_EXT_FONT_RE = re.compile(r"(?:fonts\.googleapis\.com|fonts\.gstatic\.com|@import\s+url\s*\(|@font-face)", re.IGNORECASE)
+SVG_EXT_HREF_RE = re.compile(r"^https?://", re.IGNORECASE)
+
+
+def _lint_local_svg(resolved_path: Path, detail: str, line_no: int, add: Any) -> None:
+    """Static safety & portability checks for local SVG diagrams rendered on GitHub."""
+    try:
+        raw = resolved_path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return
+
+    try:
+        root_el = ET.fromstring(raw)
+    except ET.ParseError as exc:
+        add(
+            line_no,
+            "error",
+            "svg-invalid-xml",
+            f"Local SVG `{detail}` is not well-formed XML ({exc}); GitHub will fail to render it.",
+            f"svg-xml:{detail}",
+        )
+        return
+
+    root_tag = root_el.tag.split("}")[-1].lower()
+    if root_tag != "svg":
+        add(
+            line_no,
+            "error",
+            "svg-invalid-xml",
+            f"Local SVG `{detail}` root element is `<{root_tag}>`, expected `<svg>`.",
+            f"svg-root:{detail}",
+        )
+        return
+
+    if not root_el.attrib.get("viewBox"):
+        add(
+            line_no,
+            "warning",
+            "svg-missing-viewbox",
+            f"Local SVG `{detail}` is missing a `viewBox` attribute; responsive scaling on GitHub may clip.",
+            f"svg-vb:{detail}",
+        )
+
+    for el in root_el.iter():
+        tag = el.tag.split("}")[-1].lower()
+        if tag == "script":
+            add(
+                line_no,
+                "error",
+                "svg-unsafe-content",
+                f"Local SVG `{detail}` contains `<script>`, which GitHub strips/blocks.",
+                f"svg-script:{detail}",
+            )
+            break
+        for attr_k, attr_v in el.attrib.items():
+            ak = attr_k.split("}")[-1].lower()
+            if ak.startswith("on"):
+                add(
+                    line_no,
+                    "error",
+                    "svg-unsafe-content",
+                    f"Local SVG `{detail}` contains inline event handler `{ak}`.",
+                    f"svg-event:{detail}:{ak}",
+                )
+            if tag in ("image", "use") and ak == "href" and SVG_EXT_HREF_RE.match(attr_v.strip()):
+                add(
+                    line_no,
+                    "error",
+                    "svg-unsafe-content",
+                    f"Local SVG `{detail}` references external URL inside `<{tag}>` (blocked by GitHub `<img>` SVG sandbox).",
+                    f"svg-exthref:{detail}",
+                )
+
+    total_b64 = sum(len(m.group(0)) for m in SVG_DATA_URI_RE.finditer(raw))
+    if total_b64 > 64 * 1024:
+        add(
+            line_no,
+            "warning",
+            "svg-embedded-raster-large",
+            f"Local SVG `{detail}` embeds ~{total_b64 // 1024} KiB of Base64 raster data; keep SVGs pure vector or use external PNG/WebP.",
+            f"svg-b64:{detail}",
+        )
+
+    if SVG_EXT_FONT_RE.search(raw):
+        add(
+            line_no,
+            "warning",
+            "svg-external-font",
+            f"Local SVG `{detail}` references external fonts/`@font-face` (ignored in GitHub `<img>` SVGs); use system font stacks.",
+            f"svg-font:{detail}",
+        )
 
 
 def _visual_width(text: str) -> int:
@@ -643,8 +741,10 @@ def lint_single_readme(
         if status != "ok" or resolved_path is None:
             return
 
-        # Check local image file size
+        # Check local image file size & local SVG portability
         if resolved_path.is_file() and (is_img or resolved_path.suffix.lower() in IMAGE_EXTS):
+            if resolved_path.suffix.lower() == ".svg":
+                _lint_local_svg(resolved_path, detail or raw_target, line_no, add)
             try:
                 sz = resolved_path.stat().st_size
             except OSError:

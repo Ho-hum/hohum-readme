@@ -44,7 +44,28 @@ GitHub readers frequently use dark mode. Transparent images with dark strokes or
 - Quote node labels containing parentheses, colons, or brackets: `A["Verify Facts<br/>Read-Only"]`.
 - Pair complex diagrams with a 1–2 line plain-text summary underneath for accessibility.
 
-### 2.3 GitHub Alerts (Callouts)
+### 2.3 Explanatory Pure SVG Diagrams (When Mermaid Falls Short)
+Use pure SVG diagrams sparingly (**1–2 per README max**) *only* to explain mechanisms that Mermaid renders poorly—such as star-topology loops, strict architectural layers, or before/after comparisons. **Never** generate decorative marketing hero banners or per-section title graphics that add maintenance drag without explaining anything.
+
+**Choose the right diagram format:**
+
+| Visual Need | Best Format | Why |
+| :--- | :--- | :--- |
+| Real product interface | Real screenshot (`PNG`/`WebP`) | Ground-truth UI beats synthetic mockups |
+| Simple 3–5 step linear flow | Native **Mermaid** (2-line short labels) | Zero asset files, easiest to maintain |
+| Multi-branch topology, feedback loop, layer boundary, comparison | **Explanatory Pure SVG** | Pixel-exact layout, zero GitHub `<foreignObject>` clipping, crisp at any zoom |
+
+**Anti-rot rules for explanatory SVGs:**
+1. **Solve the `2 themes x 2 languages = 4 files` trap**:
+   - Prefer a **single dual-safe framed card SVG** (a calm light or dark card surface with a subtle `1px` border that sits cleanly on both GitHub Light `#ffffff` and GitHub Dark `#0d1117`), cutting asset count in half.
+   - For bilingual repos, generate `en` and `zh-CN` SVGs from a **single tiny data-driven Python script** (or rely mainly on shared code/role identifiers) so layout changes never require hand-editing coordinates twice.
+2. **GitHub `<img>` SVG sandbox safety** (enforced by `lint_readme.py`):
+   - Always include an explicit `viewBox` on `<svg>` for crisp responsive scaling.
+   - Never include `<script>`, inline event handlers (`onload`), external `<image href="https://...">`, `@font-face` / Google Fonts CDN, or `> 64 KiB` Base64 rasters (GitHub strips or blocks them).
+   - Use native system font stacks (`-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif` and `ui-monospace, SFMono-Regular, Consolas, monospace`).
+3. **Always audit visually on Light + Dark + Mobile**: Run `python scripts/preview_svg.py <svg_dir> --out <preview.html>` and inspect in a browser before committing.
+
+### 2.4 GitHub Alerts (Callouts)
 Use GitHub Alerts sparingly (`<= 3` per README) for high-signal caveats:
 
 ```markdown
@@ -58,7 +79,7 @@ Use GitHub Alerts sparingly (`<= 3` per README) for high-signal caveats:
 > Security or compatibility risk requiring attention.
 ```
 
-### 2.4 Progressive Disclosure (`<details>`)
+### 2.5 Progressive Disclosure (`<details>`)
 Fold secondary reference blocks (> 15-line directory trees, advanced env vars, troubleshooting, full command matrices) so the main scroll stays crisp:
 
 ```markdown
@@ -70,7 +91,7 @@ Fold secondary reference blocks (> 15-line directory trees, advanced env vars, t
 </details>
 ```
 
-### 2.5 Badge Discipline
+### 2.6 Badge Discipline
 - Cap badges at **<= 4 high-signal indicators** (e.g., CI status, latest release/package version, license, live docs/demo).
 - Never paste 10+ vanity badges (social follower counts, static "Made with Love" badges, or broken coverage shields) that push real information below the fold.
 

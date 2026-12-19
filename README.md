@@ -71,7 +71,8 @@ hohum-readme/
 ├── scripts/
 │   ├── _common.py                     # GFM fence state machine, path-escape & case verifier
 │   ├── inventory_repo.py              # Stage 0 read-only fact inventory
-│   └── lint_readme.py                 # Stage 4 deterministic linter
+│   ├── lint_readme.py                 # Stage 4 deterministic linter (incl. local SVG checks)
+│   └── preview_svg.py                 # Offline GitHub Light/Dark + 375px SVG preview builder
 └── tests/
     └── test_readme_tools.py           # Positive/negative fixture unit tests
 ```

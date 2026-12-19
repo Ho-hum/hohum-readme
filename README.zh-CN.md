@@ -71,7 +71,8 @@ hohum-readme/
 ├── scripts/
 │   ├── _common.py                     # GFM 围栏状态机、路径越界与大小写校验
 │   ├── inventory_repo.py              # 阶段 0 只读事实盘点器
-│   └── lint_readme.py                 # 阶段 4 确定性门禁校验器
+│   ├── lint_readme.py                 # 阶段 4 确定性门禁校验器（含本地 SVG 静态体检）
+│   └── preview_svg.py                 # 离线 GitHub 浅/深色 + 375px SVG 双底预览生成器
 └── tests/
     └── test_readme_tools.py           # 正反例 fixtures 单元测试
 ```

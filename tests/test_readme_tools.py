@@ -14,6 +14,7 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 
 import inventory_repo  # noqa: E402
 import lint_readme  # noqa: E402
+import preview_svg  # noqa: E402
 
 
 class TestReadmeTools(unittest.TestCase):
@@ -323,6 +324,43 @@ class TestReadmeTools(unittest.TestCase):
         long_labels = [f for f in res["findings"] if f["rule"] == "mermaid-long-label"]
         self.assertEqual(len(long_labels), 1, long_labels)
         self.assertIn("Cross-Model Review", long_labels[0]["message"])
+
+    def test_svg_static_health_checks_and_preview(self) -> None:
+        clean_svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120"><rect width="400" height="120" fill="#F4F5F2"/></svg>'
+        unsafe_svg = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><style>@import url("https://fonts.googleapis.com/css2?family=Inter");</style></svg>'
+        broken_svg = "<svg><unclosed></svg>"
+
+        root = self._make_repo(
+            {
+                "assets/clean.svg": clean_svg,
+                "assets/unsafe.svg": unsafe_svg,
+                "assets/broken.svg": broken_svg,
+                "README.md": (
+                    "# SVG Lint Test\n\n"
+                    "![clean](./assets/clean.svg)\n"
+                    "![unsafe](./assets/unsafe.svg)\n"
+                    "![broken](./assets/broken.svg)\n"
+                ),
+            }
+        )
+        res = lint_readme.run_lint(root)
+        self.assertFalse(res["ok"])
+        by_rule = {f["rule"]: f for f in res["findings"]}
+        self.assertIn("svg-invalid-xml", by_rule)
+        self.assertIn("svg-unsafe-content", by_rule)
+        self.assertIn("svg-missing-viewbox", by_rule)
+        self.assertIn("svg-external-font", by_rule)
+        # clean.svg must not produce any findings
+        self.assertFalse(any("clean.svg" in f["message"] for f in res["findings"]))
+
+        # Verify preview_svg builds dual-theme HTML cleanly
+        out_html = root / "preview" / "index.html"
+        rc = preview_svg.main([str(root / "assets" / "clean.svg"), "--out", str(out_html)])
+        self.assertEqual(rc, 0)
+        html_text = out_html.read_text(encoding="utf-8")
+        self.assertIn("#ffffff", html_text)
+        self.assertIn("#0d1117", html_text)
+        self.assertIn("clean.svg", html_text)
 
     def test_inventory_is_readonly_and_classifies_archetype(self) -> None:
         root = self._make_repo(
