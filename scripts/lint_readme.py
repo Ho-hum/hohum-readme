@@ -478,6 +478,15 @@ def _load_root_package_scripts(repo_root: Path) -> tuple[set[str] | None, bool]:
         return (None, is_mono)
 
 
+def _normalize_bilingual_target(rel_path: str) -> str:
+    """Normalize standard locale path segments/suffixes so en vs zh-CN paired assets align."""
+    s = re.sub(r"/(?:en|zh-cn)/", "/<locale>/", rel_path, flags=re.IGNORECASE)
+    s = re.sub(r"^(?:en|zh-cn)/", "<locale>/", s, flags=re.IGNORECASE)
+    s = re.sub(r"-(?:en|zh-cn)(?=\.[a-z0-9]+$)", "-<locale>", s, flags=re.IGNORECASE)
+    s = re.sub(r"\.(?:en|zh-cn)(?=\.[a-z0-9]+$)", ".<locale>", s, flags=re.IGNORECASE)
+    return s
+
+
 def _extract_key_facts(parsed: ParsedMarkdown, file_path: Path, path_index: RepoPathIndex) -> dict[str, Any]:
     """Extract objective facts from a README for bilingual fact-sync comparison."""
     commands: set[str] = set()
@@ -507,13 +516,13 @@ def _extract_key_facts(parsed: ParsedMarkdown, file_path: Path, path_index: Repo
             status, _p, detail = path_index.resolve_link_path(file_path, path_part)
             if status == "ok" and detail:
                 if detail.lower() not in ("readme.md", "readme.zh-cn.md"):
-                    local_targets.add(detail)
+                    local_targets.add(_normalize_bilingual_target(detail))
     for _ref, (_ln, target) in ref_defs.items():
         scheme, path_part, _frag = split_url_parts(target)
         if not scheme and path_part:
             status, _p, detail = path_index.resolve_link_path(file_path, path_part)
             if status == "ok" and detail and detail.lower() not in ("readme.md", "readme.zh-cn.md"):
-                local_targets.add(detail)
+                local_targets.add(_normalize_bilingual_target(detail))
 
     h2_count = sum(1 for h in parsed.headings if h.level == 2)
     return {

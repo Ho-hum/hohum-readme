@@ -235,6 +235,20 @@ class TestReadmeTools(unittest.TestCase):
         self.assertIn("unused-disable-directive", rules)
         self.assertIn("invalid-disable-directive", rules)
 
+    def test_bilingual_localized_svg_assets_do_not_false_positive(self) -> None:
+        svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"></svg>'
+        root = self._make_repo(
+            {
+                "docs/assets/arch-en.svg": svg,
+                "docs/assets/arch-zh-CN.svg": svg,
+                "README.md": "# Demo\n\n**English** | [简体中文](./README.zh-CN.md)\n\n![Architecture](./docs/assets/arch-en.svg)\n",
+                "README.zh-CN.md": "# Demo\n\n[English](./README.md) | **简体中文**\n\n![架构图](./docs/assets/arch-zh-CN.svg)\n",
+            }
+        )
+        res = lint_readme.run_lint(root, bilingual=True, fail_on_warning=True)
+        self.assertTrue(res["ok"], res["findings"])
+        self.assertEqual(res["counts"]["warning"], 0)
+
     def test_bilingual_key_fact_sync_and_switcher(self) -> None:
         root = self._make_repo(
             {
