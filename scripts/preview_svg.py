@@ -6,8 +6,8 @@ Zero third-party dependencies (Python 3.11+ stdlib only).
 from __future__ import annotations
 
 import argparse
+import base64
 import html
-import os
 import sys
 from pathlib import Path
 
@@ -31,28 +31,28 @@ def collect_svgs(inputs: list[Path]) -> list[Path]:
 
 
 def build_preview_html(svg_files: list[Path], out_file: Path) -> str:
-    out_dir = out_file.resolve().parent
     sections: list[str] = []
     for svg in svg_files:
-        rel_src = Path(os.path.relpath(svg, out_dir)).as_posix()
-        size_kib = round(svg.stat().st_size / 1024, 1)
+        raw_bytes = svg.read_bytes()
+        size_kib = round(len(raw_bytes) / 1024, 1)
+        b64 = base64.b64encode(raw_bytes).decode("ascii")
+        data_uri = f"data:image/svg+xml;base64,{b64}"
         esc_name = html.escape(svg.name)
-        esc_src = html.escape(rel_src)
         sections.append(
             f"""
     <section class="asset-group">
       <h2><code>{esc_name}</code> <span class="meta">({size_kib} KiB)</span></h2>
       <div class="stage light">
         <div class="label">GitHub Light (#ffffff · 896px main column)</div>
-        <div class="canvas"><img src="{esc_src}" alt="{esc_name} on light background"></div>
+        <div class="canvas"><img src="{data_uri}" alt="{esc_name} on light background"></div>
       </div>
       <div class="stage dark">
         <div class="label">GitHub Dark (#0d1117 · 896px main column)</div>
-        <div class="canvas"><img src="{esc_src}" alt="{esc_name} on dark background"></div>
+        <div class="canvas"><img src="{data_uri}" alt="{esc_name} on dark background"></div>
       </div>
       <div class="stage mobile">
         <div class="label">Narrow / Mobile Preview (375px width)</div>
-        <div class="canvas narrow"><img src="{esc_src}" alt="{esc_name} mobile width"></div>
+        <div class="canvas narrow"><img src="{data_uri}" alt="{esc_name} mobile width"></div>
       </div>
     </section>"""
         )
