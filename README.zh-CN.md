@@ -96,3 +96,15 @@ hohum-readme/
 ## 许可协议
 
 [MIT](./LICENSE)
+
+---
+
+<p align="center">
+  <a href="https://hohum.cc/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/cat-ho-hum-night.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./docs/assets/cat-ho-hum-day.svg" />
+      <img alt="ho-hum — 人只管睡，事交给猫" src="./docs/assets/cat-ho-hum-day.svg" width="136" />
+    </picture>
+  </a>
+</p>

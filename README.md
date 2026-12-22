@@ -96,3 +96,15 @@ hohum-readme/
 ## License
 
 [MIT](./LICENSE)
+
+---
+
+<p align="center">
+  <a href="https://hohum.cc/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/cat-ho-hum-night.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./docs/assets/cat-ho-hum-day.svg" />
+      <img alt="ho-hum — You sleep, the cat handles the rest" src="./docs/assets/cat-ho-hum-day.svg" width="136" />
+    </picture>
+  </a>
+</p>
